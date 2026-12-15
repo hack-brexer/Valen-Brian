@@ -22,7 +22,7 @@
   .banner .busy { display: flex; align-items: center; gap: 10px; }
   .spinner { width: 20px; height: 20px; border: 3px solid #c7d2fe; border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  .buttons { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 18px; }
   .big { border: 0; border-radius: 18px; padding: 22px 12px; color: #fff; font-size: 20px; font-weight: 600; cursor: pointer;
          display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: inherit; transition: transform .08s, filter .15s; }
   .big:hover { filter: brightness(1.08); }
@@ -30,7 +30,8 @@
   .big:disabled { filter: grayscale(0.6) opacity(0.6); cursor: wait; }
   .big .icon { font-size: 34px; line-height: 1; }
   .big small { font-weight: 400; font-size: 13px; opacity: 0.9; }
-  .update { background: var(--blue); } .upload { background: var(--green); } .web { background: var(--purple); }
+  .update { background: var(--blue); } .web { background: var(--purple); }
+  .big.update { font-size: 24px; }
   .card { background: var(--card); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .card h2 { font-size: 17px; margin: 0 0 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -68,46 +69,45 @@
 <body>
 <main>
   <h1>Sincronizador Valen-Brian</h1>
-  <p class="sub">Comparte la web con tu amigo sin complicaciones.</p>
+  <p class="sub">Un botón para tener siempre la última versión de la web y publicar la tuya.</p>
 
   <div id="banner" class="banner">Cargando…</div>
 
   <div id="conflict" class="card conflict-box">
-    <h2>⚠️ Habéis cambiado lo mismo a la vez</h2>
-    <div>Estos archivos los habéis tocado los dos en el mismo sitio:</div>
+    <h2>⚠️ Dos personas cambiaron lo mismo a la vez</h2>
+    <div>Estos archivos los habéis cambiado tú y otra persona en el mismo sitio:</div>
     <ul id="conflictFiles"></ul>
     <div class="hint" style="margin-bottom:14px">Lo que no choca se junta solo. Solo tienes que decidir qué versión gana en la parte que choca. La otra se guarda en una carpeta de copias, por si acaso.</div>
     <div class="choice">
       <button class="mine" onclick="post('/api/resolve?keep=mine')">Quedarme con MI versión</button>
-      <button class="theirs" onclick="post('/api/resolve?keep=theirs')">Quedarme con la de MI AMIGO</button>
+      <button class="theirs" onclick="post('/api/resolve?keep=theirs')">Quedarme con la versión PUBLICADA</button>
     </div>
   </div>
 
   <div class="buttons">
-    <button class="big update" id="bUpdate" onclick="post('/api/update')"><span class="icon">⬇️</span>Actualizar<small>Traer los cambios de mi amigo</small></button>
-    <button class="big upload" id="bUpload" onclick="post('/api/upload')"><span class="icon">⬆️</span>Subir cambios<small id="pendingText">Enviar lo que he cambiado</small></button>
+    <button class="big update" id="bUpdate" onclick="post('/api/update')"><span class="icon">🔄</span>Actualizar<small>Me trae la última versión publicada (por mí, mi amigo o Claude)<br>y publica lo que yo haya cambiado</small><small id="pendingText"></small></button>
     <button class="big web" id="bWeb" onclick="post('/api/open-web')"><span class="icon">🌐</span>Abrir web<small>Ver la página en el navegador</small></button>
   </div>
 
   <div class="card">
     <div class="row">
       <div>
-        <div><strong>Sincronización automática</strong></div>
-        <div class="hint">Trae los cambios de tu amigo cada 30 segundos y sube los tuyos solos poco después de guardar. Tu amigo también debe tenerla activada.</div>
+        <div><strong>Actualizar automáticamente</strong></div>
+        <div class="hint">Hace lo mismo que el botón "Actualizar", sola, cada 30 segundos. Lo que cambies se publica poco después de guardar.</div>
       </div>
       <label class="switch"><input type="checkbox" id="auto" onchange="post('/api/auto?on=' + (this.checked ? 1 : 0))"><span class="slider"></span></label>
     </div>
     <div class="row" id="autostartRow">
       <div>
         <div><strong>Abrir al encender el ordenador</strong></div>
-        <div class="hint">El programa se queda funcionando en segundo plano para que todo se sincronice aunque no lo abras.</div>
+        <div class="hint">El programa se queda funcionando en segundo plano para que todo se actualice aunque no lo abras.</div>
       </div>
       <label class="switch"><input type="checkbox" id="autostart" onchange="post('/api/autostart?on=' + (this.checked ? 1 : 0))"><span class="slider"></span></label>
     </div>
   </div>
 
   <div class="card">
-    <h2>Últimos cambios del proyecto</h2>
+    <h2>Últimas versiones publicadas</h2>
     <ul class="list" id="commits"><li class="hint">Todavía no hay nada que mostrar.</li></ul>
   </div>
 
@@ -123,7 +123,7 @@
         </div>
         <div class="hint">¿No se abre la ventana para elegir? Pega aquí la ruta de la carpeta:</div>
         <div class="row"><input type="text" id="pathInput" placeholder="C:\Users\...\Documents\GitHub\Valen-Brian"><button class="small-btn" onclick="setFolder()">Guardar</button></div>
-        <div style="margin-top:16px"><strong>Tu nombre</strong> <span class="hint">(aparece en los cambios que subes)</span></div>
+        <div style="margin-top:16px"><strong>Tu nombre</strong> <span class="hint">(aparece en lo que publicas)</span></div>
         <div class="row"><input type="text" id="nameInput"><button class="small-btn" onclick="setName()">Guardar</button></div>
         <div style="margin-top:16px"><strong>Historial de esta sesión</strong></div>
         <ul class="list" id="activity"></ul>
@@ -181,11 +181,10 @@ async function refresh() {
 
   const blocked = !!s.busy || !s.repoOk;
   document.getElementById('bUpdate').disabled = blocked;
-  document.getElementById('bUpload').disabled = blocked;
   document.getElementById('bWeb').disabled = !s.repoOk;
   document.getElementById('pendingText').innerHTML = s.pending > 0
-    ? 'Tienes cambios sin subir <span class="pending">' + s.pending + '</span>'
-    : 'Enviar lo que he cambiado';
+    ? '<span class="pending">' + s.pending + (s.pending === 1 ? ' archivo cambiado sin publicar' : ' archivos cambiados sin publicar') + '</span>'
+    : '';
 
   const conflict = document.getElementById('conflict');
   conflict.classList.toggle('show', !!(s.conflictFiles && s.conflictFiles.length));
@@ -204,7 +203,7 @@ async function refresh() {
 
   let info = [];
   if (s.branch && s.branch !== 'main') info.push('Rama: ' + s.branch);
-  if (s.lastSync) info.push('Última sincronización: ' + s.lastSync);
+  if (s.lastSync) info.push('Última actualización: ' + s.lastSync);
   if (s.autoSync) info.push('Automático activado');
   document.getElementById('footerInfo').textContent = info.join(' · ');
 }

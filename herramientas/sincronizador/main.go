@@ -58,9 +58,9 @@ func main() {
 	} else if !isRepo(cfg.RepoPath) {
 		app.setMessage("info", "Elige la carpeta del proyecto (Valen-Brian) con el botón \"Cambiar carpeta\".")
 	} else {
-		app.setMessage("info", "Listo. Pulsa \"Actualizar\" para traer los cambios de tu amigo.")
+		app.setMessage("info", "Listo. Pulsa \"Actualizar\" para tener la última versión y publicar lo que hayas cambiado.")
 		if cfg.AutoSync {
-			app.run("Comprobando cambios…", func() error { return app.sync(true, true) })
+			app.run("Comprobando cambios…", func() error { return app.sync(true) })
 		}
 	}
 	go app.autoLoop()
@@ -99,13 +99,7 @@ func (a *App) routes(port int) http.Handler {
 	busyErr := fmt.Errorf("Espera un momento, estoy terminando otra cosa.")
 
 	action("/api/update", func(r *http.Request) (string, error) {
-		if !a.run("Trayendo los cambios de tu amigo…", func() error { return a.sync(false, false) }) {
-			return "", busyErr
-		}
-		return "", nil
-	})
-	action("/api/upload", func(r *http.Request) (string, error) {
-		if !a.run("Subiendo tus cambios…", func() error { return a.sync(true, false) }) {
+		if !a.run("Actualizando: trayendo lo último y publicando tus cambios…", func() error { return a.sync(false) }) {
 			return "", busyErr
 		}
 		return "", nil
@@ -138,12 +132,12 @@ func (a *App) routes(port int) http.Handler {
 		on := r.URL.Query().Get("on") == "1"
 		a.updateConfig(func(c *Config) { c.AutoSync = on })
 		if on {
-			a.setMessage("info", "Sincronización automática activada: cada 30 segundos miro si tu amigo ha subido algo, y tus cambios se suben solos unos segundos después de guardar.")
+			a.setMessage("info", "Actualización automática activada: cada 30 segundos traigo lo último publicado, y lo que cambies se publica solo unos segundos después de guardar.")
 			a.mu.Lock()
 			a.lastFetch = time.Time{}
 			a.mu.Unlock()
 		} else {
-			a.setMessage("info", "Sincronización automática desactivada. Usa los botones cuando quieras.")
+			a.setMessage("info", "Actualización automática desactivada. Pulsa \"Actualizar\" cuando quieras.")
 		}
 		return "", nil
 	})
