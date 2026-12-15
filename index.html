@@ -21,13 +21,18 @@
   <main>
     <section class="hero">
       <div class="container">
+        <p class="eyebrow">Valen &amp; Brian</p>
         <h1>Lorem ipsum dolor sit amet</h1>
         <p>Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-        <a href="#contacto" class="button">Empezar</a>
+        <div class="actions">
+          <a href="#contacto" class="button">Empezar</a>
+          <a href="#servicios" class="link">Más información ›</a>
+        </div>
       </div>
     </section>
 
-    <section id="servicios" class="container section">
+    <section id="servicios" class="section">
+      <div class="container">
       <h2>Servicios</h2>
       <div class="cards">
         <article class="card">
@@ -43,17 +48,19 @@
           <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
         </article>
       </div>
+      </div>
     </section>
 
     <section id="sobre" class="section alt">
-      <div class="container">
+      <div class="container narrow">
         <h2>Sobre nosotros</h2>
         <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
         <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
       </div>
     </section>
 
-    <section id="contacto" class="container section">
+    <section id="contacto" class="section">
+      <div class="container">
       <h2>Contacto</h2>
       <form class="contact-form" onsubmit="event.preventDefault(); this.querySelector('.form-note').hidden = false;">
         <input type="text" placeholder="Nombre" required>
@@ -62,6 +69,7 @@
         <button type="submit" class="button">Enviar</button>
         <p class="form-note" hidden>¡Gracias! (Formulario de prueba, no se envía nada todavía.)</p>
       </form>
+      </div>
     </section>
   </main>
 
