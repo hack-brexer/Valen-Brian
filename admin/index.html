@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Forja · Panel de administración</title>
+  <link rel="icon" href="../logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- Acceso de administradores -->
+  <div id="login" class="login">
+    <form id="login-form" class="login-card">
+      <img src="../logo.svg" alt="" class="login-logo">
+      <h1>Forja</h1>
+      <p class="muted">Panel solo para administradores</p>
+      <input id="login-pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+      <p id="login-error" class="login-error" hidden>Contraseña incorrecta</p>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#resumen">
+        <img src="../logo.svg" alt="" width="32" height="32">
+        <span>Forja</span>
+      </a>
+      <nav class="side-nav">
+        <a href="#resumen" data-view="resumen" class="active">Resumen</a>
+        <a href="#fabrica" data-view="fabrica">Fábrica</a>
+        <a href="#comparativa" data-view="comparativa">Comparativa</a>
+        <a href="#catalogo" data-view="catalogo">Catálogo</a>
+      </nav>
+      <div class="side-foot">
+        <a href="../index.html">← Ver la web</a>
+        <button id="logout" class="link-btn" type="button">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <!-- RESUMEN -->
+      <section id="view-resumen" class="view">
+        <header class="view-head">
+          <h1>Resumen</h1>
+          <p class="muted">Estado de los servicios de la web de un vistazo.</p>
+        </header>
+        <div class="stats">
+          <div class="stat"><span class="stat-label">Servicios activos</span><span id="kpi-activos" class="stat-value">0</span></div>
+          <div class="stat"><span class="stat-label">Borradores</span><span id="kpi-borradores" class="stat-value">0</span></div>
+          <div class="stat"><span id="kpi-cobertura-label" class="stat-label">Cobertura</span><span id="kpi-cobertura" class="stat-value">0%</span><span class="stat-note">de los trámites más buscados</span></div>
+          <div class="stat stat-accent"><span class="stat-label">Siguiente oportunidad</span><span id="kpi-oportunidad" class="stat-value stat-small">—</span><span id="kpi-oportunidad-note" class="stat-note"></span></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Huecos de oportunidad</h2>
+            <p class="muted">Trámites y herramientas de papeleo muy buscados que tu web aún no ofrece, ordenados por demanda.</p>
+          </div>
+          <ul id="gaps" class="gaps"></ul>
+        </div>
+      </section>
+
+      <!-- FÁBRICA -->
+      <section id="view-fabrica" class="view" hidden>
+        <header class="view-head">
+          <h1>Fábrica de servicios</h1>
+          <p class="muted">Elige una plantilla, pruébala y añádela a tu catálogo en un clic.</p>
+        </header>
+        <div class="factory">
+          <div id="templates" class="templates"></div>
+          <div class="builder panel">
+            <div id="builder-empty" class="builder-empty">
+              <p class="muted">Selecciona una plantilla para empezar a fabricar.</p>
+            </div>
+            <form id="builder" hidden>
+              <span class="tag" id="builder-cat"></span>
+              <h2 id="builder-title"></h2>
+              <label class="field">
+                <span>Nombre del servicio</span>
+                <input id="builder-name" required maxlength="60">
+              </label>
+              <label class="field">
+                <span>Estado inicial</span>
+                <select id="builder-status">
+                  <option value="activo">Activo (visible)</option>
+                  <option value="borrador">Borrador</option>
+                </select>
+              </label>
+              <div class="preview">
+                <span class="preview-label">Vista previa funcionando</span>
+                <div id="preview-tool" class="tool"></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Fabricar servicio</button>
+              <p id="builder-ok" class="ok-note" hidden>✓ Añadido al catálogo</p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARATIVA -->
+      <section id="view-comparativa" class="view" hidden>
+        <header class="view-head">
+          <h1>Comparativa con internet</h1>
+          <p class="muted">Los trámites y herramientas de papeleo más buscados en internet frente a lo que ya ofrece tu web.</p>
+        </header>
+        <div class="panel">
+          <div class="panel-head row">
+            <div>
+              <h2>Índice de demanda</h2>
+              <p class="muted small">Estimación orientativa (0–100) basada en tendencias generales de búsqueda; no son datos medidos.</p>
+            </div>
+            <div class="segmented" role="tablist">
+              <button type="button" class="seg active" data-mode="chart">Gráfico</button>
+              <button type="button" class="seg" data-mode="table">Tabla</button>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="sw sw-have"></i>En tu web</span>
+            <span><i class="sw sw-miss"></i>Aún no la tienes</span>
+          </div>
+          <div id="chart" class="chart"></div>
+          <div id="chart-table" hidden></div>
+          <div id="tooltip" class="tooltip" hidden></div>
+        </div>
+      </section>
+
+      <!-- CATÁLOGO -->
+      <section id="view-catalogo" class="view" hidden>
+        <header class="view-head">
+          <h1>Catálogo</h1>
+          <p class="muted">Todos los servicios fabricados. Activa, pasa a borrador o elimina.</p>
+        </header>
+        <div class="panel table-wrap">
+          <table class="table">
+            <thead><tr><th>Servicio</th><th>Tipo</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
+            <tbody id="catalog"></tbody>
+          </table>
+          <p id="catalog-empty" class="muted" hidden>Aún no hay servicios. Ve a la Fábrica para crear el primero.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
