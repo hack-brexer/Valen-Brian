@@ -53,9 +53,9 @@ La web es estática (`index.html` + `styles.css`), no hace falta instalar nada.
 
 ## Panel de administración (Forja)
 
-`admin.html` es el panel para administradores: resumen, fábrica de servicios, comparativa con las herramientas más buscadas en internet y catálogo. Se entra desde el enlace "Administración" del pie de la web.
+`admin/` es el panel para administradores: resumen, fábrica de servicios, comparativa con los trámites más buscados en internet y catálogo. Se entra desde el enlace "Administración" del pie de la web.
 
-- La contraseña de prueba está en `admin.js` (`ADMIN_DEMO_PASSWORD`). Cámbiala ahí.
-- **No es seguridad real**: la web es estática y cualquiera puede leer `admin.js`. Para proteger el panel de verdad hace falta un servidor con inicio de sesión.
+- En internet, la carpeta `admin/` estará protegida con **Cloudflare Access**: solo entran los correos autorizados (en Cloudflare: Zero Trust → Access → Applications).
+- Mientras tanto, hay una contraseña de prueba en `admin/admin.js` (`ADMIN_DEMO_PASSWORD`). **No es seguridad real**: cualquiera puede leer ese archivo.
 - El catálogo se guarda en el navegador de cada uno (`localStorage`), no se comparte entre personas.
 - Los índices de demanda son estimaciones orientativas, no datos medidos.
