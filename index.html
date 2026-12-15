@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Valen &amp; Brian · Web de prueba</title>
+  <title>Valen &amp; Brian · Papeleo en cristiano</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="test-banner">Prueba de sincronización ✅ · 15 dic, 21:18</div>
   <header class="site-header">
     <div class="container header-inner">
       <a href="#" class="logo">Valen&amp;Brian</a>
@@ -22,32 +23,81 @@
     <section class="hero">
       <div class="container">
         <p class="eyebrow">Valen &amp; Brian</p>
-        <h1>Lorem ipsum dolor sit amet</h1>
-        <p>Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        <h1>Papeleo, explicado en cristiano</h1>
+        <p>Cartas oficiales, ayudas, alquiler y herencias. Te decimos qué significa, qué plazo tienes y qué hacer.</p>
         <div class="actions">
-          <a href="#contacto" class="button">Empezar</a>
-          <a href="#servicios" class="link">Más información ›</a>
+          <a href="#servicios" class="button">Ver servicios</a>
+          <a href="#sobre" class="link">Quiénes somos ›</a>
         </div>
       </div>
     </section>
 
     <section id="servicios" class="section">
       <div class="container">
-      <h2>Servicios</h2>
-      <div class="cards">
-        <article class="card">
-          <h3>Lorem</h3>
-          <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        <h2>¿En qué te ayudamos?</h2>
+
+        <div class="tabs" role="tablist" aria-label="Servicios">
+          <button class="tab" role="tab" id="tab-carta" aria-controls="panel-carta" aria-selected="true">Cartas</button>
+          <button class="tab" role="tab" id="tab-ayudas" aria-controls="panel-ayudas" aria-selected="false" tabindex="-1">Ayudas</button>
+          <button class="tab" role="tab" id="tab-alquiler" aria-controls="panel-alquiler" aria-selected="false" tabindex="-1">Alquiler</button>
+          <button class="tab" role="tab" id="tab-herencias" aria-controls="panel-herencias" aria-selected="false" tabindex="-1">Herencias</button>
+        </div>
+
+        <!-- 1. Traductor de burocracia -->
+        <article class="panel" role="tabpanel" id="panel-carta" aria-labelledby="tab-carta">
+          <h3>¿Qué me quiere decir esta carta?</h3>
+          <p class="lead">Te ha llegado una carta de Hacienda, la Seguridad Social, la DGT o el ayuntamiento. Hazle una foto y te explicamos qué es, si es grave, qué plazo tienes y qué hacer.</p>
+          <ol class="steps">
+            <li><strong>Sube una foto</strong> de la carta.</li>
+            <li><strong>Te lo explicamos</strong> en lenguaje normal: qué es, gravedad y plazo.</li>
+            <li><strong>Si hace falta responder</strong>, te preparamos el escrito o el recurso.</li>
+          </ol>
+          <p class="tags"><span>Explicación gratis</span><span>Escrito o recurso de pago</span></p>
+          <a class="button is-disabled" aria-disabled="true">Próximamente</a>
+          <p class="notice">Esto es una ayuda orientativa, no asesoría legal. Comprueba siempre los plazos en la carta original y, si tu caso es complejo, consulta con una gestoría.</p>
         </article>
-        <article class="card">
-          <h3>Ipsum</h3>
-          <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+
+        <!-- 2. Buscador de ayudas -->
+        <article class="panel" role="tabpanel" id="panel-ayudas" aria-labelledby="tab-ayudas" hidden>
+          <h3>¿Qué dinero te estás dejando sin pedir?</h3>
+          <p class="lead">Responde un cuestionario de 2 minutos y descubre las ayudas, bonos y deducciones que te pueden corresponder.</p>
+          <ol class="steps">
+            <li><strong>Cuéntanos tu situación</strong>: edad, comunidad, trabajo, hijos, alquiler…</li>
+            <li><strong>Te damos tu lista</strong>: Bono Alquiler Joven, bono social, deducciones autonómicas del IRPF, ayudas por hijos y más.</li>
+            <li><strong>Te avisamos</strong> cuando se abra una ayuda que te encaje.</li>
+          </ol>
+          <p class="tags"><span>Cuestionario gratis</span><span>Avisos premium</span></p>
+          <a class="button is-disabled" aria-disabled="true">Próximamente</a>
+          <p class="notice">Las ayudas cambian cada año y según la comunidad. Confirma siempre los requisitos en la web oficial antes de solicitarlas.</p>
         </article>
-        <article class="card">
-          <h3>Dolor</h3>
-          <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+
+        <!-- 3. Alquiler -->
+        <article class="panel" role="tabpanel" id="panel-alquiler" aria-labelledby="tab-alquiler" hidden>
+          <h3>¿Te están cobrando de más? Recupera tu fianza</h3>
+          <p class="lead">Herramientas para inquilinos que quieren conocer sus derechos.</p>
+          <ul class="tools">
+            <li><strong>Revisa tu contrato</strong><span>Detecta cláusulas que podrían ser ilegales.</span></li>
+            <li><strong>Calcula tu renta</strong><span>Comprueba si pasa del límite en zonas tensionadas.</span></li>
+            <li><strong>Reclama tu fianza</strong><span>Genera la carta si el casero no te la devuelve.</span></li>
+          </ul>
+          <p class="tags"><span>Comprobaciones gratis</span><span>Cartas de reclamación</span><span>Abogados especializados</span></p>
+          <a class="button is-disabled" aria-disabled="true">Próximamente</a>
+          <p class="notice">La normativa de alquiler cambia y depende de cada comunidad. Esta información es orientativa y no sustituye a un abogado.</p>
         </article>
-      </div>
+
+        <!-- 4. Herencias -->
+        <article class="panel" role="tabpanel" id="panel-herencias" aria-labelledby="tab-herencias" hidden>
+          <h3>Herencias, paso a paso</h3>
+          <p class="lead">Sentimos tu pérdida. Sabemos que no es el mejor momento para papeleos, así que te acompañamos con calma, un paso cada vez.</p>
+          <ol class="steps">
+            <li><strong>Un checklist a tu medida</strong>: certificado de últimas voluntades, bancos, plusvalía…</li>
+            <li><strong>Tus plazos claros</strong>, como los 6 meses del impuesto de sucesiones.</li>
+            <li><strong>Una calculadora del impuesto</strong> según tu comunidad autónoma.</li>
+          </ol>
+          <p class="tags"><span>Guía gratuita</span><span>Acompañamiento guiado</span><span>Notarías y gestorías de confianza</span></p>
+          <a class="button is-disabled" aria-disabled="true">Próximamente</a>
+          <p class="notice">El impuesto de sucesiones varía mucho entre comunidades. Para cerrar la herencia necesitarás una notaría o gestoría; podemos ponerte en contacto con una.</p>
+        </article>
       </div>
     </section>
 
@@ -74,7 +124,35 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">© 2026 Valen &amp; Brian · Lorem ipsum · <a href="admin.html" class="footer-admin">Administración</a></div>
+    <div class="container">© 2026 Valen &amp; Brian · Información orientativa, no es asesoría legal · <a href="admin.html" class="footer-admin">Administración</a></div>
   </footer>
+
+  <script>
+    // Pestañas de servicios. También se puede enlazar directo: index.html#ayudas
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+      function show(tab, focus) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute('aria-selected', on);
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        });
+        if (focus) tab.focus();
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () {
+          show(tab);
+          history.replaceState(null, '', '#' + tab.id.replace('tab-', ''));
+        });
+        tab.addEventListener('keydown', function (e) {
+          var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (d) show(tabs[(i + d + tabs.length) % tabs.length], true);
+        });
+      });
+      var fromUrl = document.getElementById('tab-' + location.hash.slice(1));
+      if (fromUrl) { show(fromUrl); document.getElementById('servicios').scrollIntoView(); }
+    })();
+  </script>
 </body>
 </html>

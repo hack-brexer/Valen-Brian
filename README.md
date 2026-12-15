@@ -2,6 +2,9 @@
 
 Proyecto compartido de Valen y Brian.
 
+> **La forma fácil:** descarga el programa **Sincronizador** (un botón **Actualizar** que trae lo último y publica lo tuyo, y otro para **Abrir web**).
+> Instrucciones en [herramientas/sincronizador/LEEME.md](herramientas/sincronizador/LEEME.md).
+
 ## Empezar
 
 1. Instala Git:
