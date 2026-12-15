@@ -1,0 +1,51 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2937;
+  line-height: 1.6;
+  background: #fff;
+}
+
+.container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+
+a { color: inherit; text-decoration: none; }
+
+.site-header { border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; background: #fff; z-index: 10; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.logo { font-weight: 700; font-size: 1.25rem; }
+nav a { margin-left: 24px; color: #4b5563; }
+nav a:hover { color: #111827; }
+
+.hero { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; padding: 96px 0; text-align: center; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 16px; }
+.hero p { font-size: 1.15rem; max-width: 600px; margin: 0 auto 32px; opacity: .9; }
+
+.button {
+  display: inline-block; background: #111827; color: #fff; border: none;
+  padding: 12px 28px; border-radius: 8px; font-size: 1rem; cursor: pointer;
+}
+.hero .button { background: #fff; color: #4f46e5; font-weight: 600; }
+.button:hover { opacity: .9; }
+
+.section { padding: 72px 20px; }
+.section.alt { background: #f9fafb; padding: 72px 0; }
+.section h2 { font-size: 1.75rem; margin-bottom: 24px; }
+.section p + p { margin-top: 12px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; }
+.card h3 { margin-bottom: 8px; }
+
+.contact-form { display: grid; gap: 12px; max-width: 500px; }
+.contact-form input, .contact-form textarea {
+  padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit;
+}
+.contact-form .button { justify-self: start; }
+.form-note { color: #059669; }
+
+.site-footer { border-top: 1px solid #e5e7eb; padding: 24px 0; color: #6b7280; font-size: .9rem; text-align: center; }
+
+@media (max-width: 600px) {
+  nav a { margin-left: 14px; font-size: .9rem; }
+}

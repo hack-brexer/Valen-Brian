@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valen &amp; Brian · Web de prueba</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="logo">Valen&amp;Brian</a>
+      <nav>
+        <a href="#servicios">Servicios</a>
+        <a href="#sobre">Sobre nosotros</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1>Lorem ipsum dolor sit amet</h1>
+        <p>Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        <a href="#contacto" class="button">Empezar</a>
+      </div>
+    </section>
+
+    <section id="servicios" class="container section">
+      <h2>Servicios</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Lorem</h3>
+          <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        </article>
+        <article class="card">
+          <h3>Ipsum</h3>
+          <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+        </article>
+        <article class="card">
+          <h3>Dolor</h3>
+          <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="sobre" class="section alt">
+      <div class="container">
+        <h2>Sobre nosotros</h2>
+        <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+        <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
+      </div>
+    </section>
+
+    <section id="contacto" class="container section">
+      <h2>Contacto</h2>
+      <form class="contact-form" onsubmit="event.preventDefault(); this.querySelector('.form-note').hidden = false;">
+        <input type="text" placeholder="Nombre" required>
+        <input type="email" placeholder="Email" required>
+        <textarea rows="4" placeholder="Mensaje" required></textarea>
+        <button type="submit" class="button">Enviar</button>
+        <p class="form-note" hidden>¡Gracias! (Formulario de prueba, no se envía nada todavía.)</p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© 2026 Valen &amp; Brian · Lorem ipsum</div>
+  </footer>
+</body>
+</html>
