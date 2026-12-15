@@ -11,8 +11,8 @@ Un programa con dos botones para no tener que escribir comandos.
 1. Entra en el proyecto en GitHub y abre la carpeta **herramientas**:
    <https://github.com/hack-brexer/valen-brian/tree/main/herramientas>
 2. Pulsa **Sincronizador.exe** y luego el botón de **descargar** (la flechita ⬇ arriba a la derecha).
-3. Muévelo al **Escritorio** (o donde quieras).
-   👉 Mejor fuera de la carpeta del proyecto, para tenerlo siempre a mano.
+3. Haz doble clic en él desde donde esté (Descargas, Escritorio o la carpeta del proyecto).
+   El programa se instala solo en tu ordenador la primera vez, y **se actualiza solo** cuando hay versión nueva.
 
 ## Abrirlo la primera vez
 
@@ -60,6 +60,11 @@ Código en Go, sin dependencias. El programa abre un pequeño servidor solo en e
 (`127.0.0.1:47321`) y muestra la ventana en el navegador. Para compilar el `.exe`:
 
 ```sh
+# 1. Sube el número de versionMarker en version.go (los programas ya instalados
+#    solo se actualizan solos si el número es mayor).
 ./build.sh
 cp Sincronizador.exe ../Sincronizador.exe   # la copia que se descarga
 ```
+
+El programa se copia a `%LOCALAPPDATA%\ValenBrianSync\` y se ejecuta desde allí, para que
+Windows no bloquee `herramientas/Sincronizador.exe` dentro del proyecto al actualizar.
