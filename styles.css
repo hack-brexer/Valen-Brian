@@ -148,3 +148,6 @@ nav a:hover { color: var(--text); }
   .tabs { flex-wrap: nowrap; overflow-x: auto; }
   .tab { padding: 8px 12px; font-size: 0.85rem; white-space: nowrap; }
 }
+
+/* Banner de prueba (se puede borrar) */
+.test-banner { background: #34c759; color: #fff; text-align: center; font-weight: 600; padding: 10px 16px; }
