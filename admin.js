@@ -6,7 +6,7 @@
  */
 const ADMIN_DEMO_PASSWORD = "forja-demo-7319"; // cámbiala aquí
 
-const STORAGE_KEY = "forja-catalogo";
+const STORAGE_KEY = "forja-catalogo-papeleo";
 const SESSION_KEY = "forja-admin";
 
 /* ---------- Utilidades ---------- */
@@ -17,126 +17,136 @@ const num = (v) => parseFloat(String(v).replace(",", ".")) || 0;
 const fmt = (n, d = 2) => n.toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: d });
 const eur = (n) => n.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 
+/* Fechas: sábados, domingos y festivos son inhábiles (Ley 39/2015).
+ * Los festivos nacionales, autonómicos y locales no se tienen en cuenta: por eso el resultado es orientativo. */
+const parseDate = (s) => { const [y, m, d] = String(s).split("-").map(Number); return y ? new Date(y, m - 1, d) : null; };
+const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+const fdate = (d) => d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const today0 = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+function addBusinessDays(d, n) {
+  const r = new Date(d);
+  while (n > 0) { r.setDate(r.getDate() + 1); if (!isWeekend(r)) n--; }
+  return r;
+}
+function addMonths(d, n) { // "de fecha a fecha"; si ese día no existe, último día del mes
+  const r = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate()));
+  return r;
+}
+const nextBusinessDay = (d) => { const r = new Date(d); while (isWeekend(r)) r.setDate(r.getDate() + 1); return r; };
+function daysLeft(d) {
+  const n = Math.round((d - today0()) / 864e5);
+  return n < 0 ? `venció hace ${-n} días` : n === 0 ? "vence hoy" : `quedan ${n} días`;
+}
+
 /* ---------- Plantillas de la fábrica ----------
- * Cada plantilla es una herramienta que funciona de verdad.
- * "demand" es el índice orientativo de demanda en internet (0–100).
+ * Herramientas de papeleo que funcionan de verdad, sin servidor.
+ * "demand" es un índice orientativo de demanda en internet (0–100), no un dato medido.
  */
 const TEMPLATES = [
   {
-    id: "porcentajes", name: "Calculadora de porcentajes", icon: "%", cat: "Calculadoras", demand: 90,
+    id: "plazos", name: "Calculadora de plazos", icon: "◷", cat: "Notificaciones", demand: 84,
     fields: [
-      { id: "p", label: "Porcentaje (%)", value: 15 },
-      { id: "v", label: "De la cantidad", value: 200 },
+      { id: "d", label: "Fecha en que recibiste la carta", type: "date", value: new Date().toISOString().slice(0, 10) },
+      { id: "p", label: "Plazo que indica la carta", type: "select", value: "10h",
+        options: [["10h", "10 días hábiles"], ["15h", "15 días hábiles"], ["20h", "20 días hábiles"], ["1m", "1 mes"], ["3m", "3 meses"]] },
     ],
-    compute: ({ p, v }) => `${fmt(num(p))}% de ${fmt(num(v))} = ${fmt((num(p) / 100) * num(v))}`,
-  },
-  {
-    id: "unidades", name: "Conversor de unidades", icon: "⇄", cat: "Conversores", demand: 86,
-    fields: [
-      { id: "v", label: "Valor", value: 10 },
-      { id: "t", label: "Conversión", type: "select", value: "km-mi",
-        options: [["km-mi", "Kilómetros → millas"], ["kg-lb", "Kilos → libras"], ["c-f", "°C → °F"], ["m-ft", "Metros → pies"], ["l-gal", "Litros → galones"]] },
-    ],
-    compute: ({ v, t }) => {
-      const x = num(v);
-      const r = { "km-mi": [x * 0.621371, "mi"], "kg-lb": [x * 2.20462, "lb"], "c-f": [x * 9 / 5 + 32, "°F"], "m-ft": [x * 3.28084, "ft"], "l-gal": [x * 0.264172, "gal"] }[t];
-      return `${fmt(r[0])} ${r[1]}`;
+    compute: ({ d, p }) => {
+      const start = parseDate(d);
+      if (!start) return "Elige una fecha";
+      const end = p.endsWith("h") ? addBusinessDays(start, parseInt(p)) : nextBusinessDay(addMonths(start, parseInt(p)));
+      return `Último día: ${fdate(end)}<small>${daysLeft(end)} · Sin contar festivos: compruébalo en el calendario de tu comunidad.</small>`;
     },
   },
   {
-    id: "imc", name: "Calculadora de IMC", icon: "♥", cat: "Salud", demand: 76,
+    id: "factura", name: "Calculadora de factura", icon: "€", cat: "Autónomos", demand: 78,
     fields: [
-      { id: "kg", label: "Peso (kg)", value: 70 },
-      { id: "cm", label: "Altura (cm)", value: 175 },
+      { id: "b", label: "Base imponible (€)", value: 1000 },
+      { id: "i", label: "IVA", type: "select", value: "21", options: [["21", "21% general"], ["10", "10% reducido"], ["4", "4% superreducido"], ["0", "Exento"]] },
+      { id: "r", label: "Retención IRPF", type: "select", value: "15", options: [["15", "15% general"], ["7", "7% nuevos autónomos"], ["0", "Sin retención"]] },
     ],
-    compute: ({ kg, cm }) => {
-      const m = num(cm) / 100;
-      if (!m) return "Introduce la altura";
-      const imc = num(kg) / (m * m);
-      const c = imc < 18.5 ? "Bajo peso" : imc < 25 ? "Peso normal" : imc < 30 ? "Sobrepeso" : "Obesidad";
-      return `IMC ${fmt(imc, 1)}<small>${c} (referencia OMS)</small>`;
+    compute: ({ b, i, r }) => {
+      const base = num(b), iva = base * num(i) / 100, ret = base * num(r) / 100;
+      return `Total a cobrar: ${eur(base + iva - ret)}<small>Base ${eur(base)} + IVA ${eur(iva)} − IRPF ${eur(ret)}</small>`;
     },
   },
   {
-    id: "hipoteca", name: "Calculadora de hipoteca", icon: "⌂", cat: "Finanzas", demand: 72,
+    id: "alquiler", name: "Subida del alquiler", icon: "⌂", cat: "Alquiler", demand: 74,
     fields: [
-      { id: "c", label: "Capital (€)", value: 150000 },
-      { id: "i", label: "Interés anual (%)", value: 3 },
-      { id: "a", label: "Años", value: 25 },
+      { id: "a", label: "Renta actual (€/mes)", value: 800 },
+      { id: "n", label: "Nueva renta que te piden (€/mes)", value: 850 },
+      { id: "x", label: "Índice de actualización aplicable (%)", value: 2 },
     ],
-    compute: ({ c, i, a }) => {
-      const P = num(c), n = num(a) * 12, r = num(i) / 100 / 12;
-      if (!n) return "Introduce los años";
-      const cuota = r ? (P * r) / (1 - Math.pow(1 + r, -n)) : P / n;
-      return `${eur(cuota)} al mes<small>Intereses totales: ${eur(cuota * n - P)}</small>`;
+    compute: ({ a, n, x }) => {
+      const act = num(a), nueva = num(n), max = act * (1 + num(x) / 100);
+      if (!act) return "Introduce la renta actual";
+      const pct = (nueva / act - 1) * 100;
+      return nueva > max
+        ? `Te suben un ${fmt(pct, 1)}%: ${eur(nueva - max)} al mes por encima del índice<small>${eur((nueva - max) * 12)} de más al año. Consulta el índice oficial vigente para tu contrato.</small>`
+        : `Te suben un ${fmt(pct, 1)}%: dentro del índice indicado<small>Consulta el índice oficial vigente para tu contrato.</small>`;
     },
   },
   {
-    id: "palabras", name: "Contador de palabras", icon: "¶", cat: "Texto", demand: 68,
-    fields: [{ id: "t", label: "Texto", type: "textarea", value: "Escribe o pega aquí tu texto para contarlo." }],
-    compute: ({ t }) => {
-      const w = t.trim() ? t.trim().split(/\s+/).length : 0;
-      return `${w} palabras · ${t.length} caracteres<small>Lectura aprox. ${Math.max(1, Math.round(w / 200))} min</small>`;
-    },
-  },
-  {
-    id: "contrasenas", name: "Generador de contraseñas", icon: "✱", cat: "Seguridad", demand: 64,
+    id: "recargo", name: "Recargo de Hacienda", icon: "%", cat: "Hacienda", demand: 70,
     fields: [
-      { id: "n", label: "Longitud", value: 16 },
-      { id: "s", label: "Símbolos", type: "select", value: "si", options: [["si", "Incluir"], ["no", "Sin símbolos"]] },
+      { id: "c", label: "Importe que debías pagar (€)", value: 500 },
+      { id: "m", label: "Meses completos de retraso", value: 2 },
     ],
-    compute: ({ n, s }) => {
-      const len = Math.min(64, Math.max(4, Math.round(num(n))));
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789" + (s === "si" ? "!@#$%&*?-_" : "");
-      const rnd = crypto.getRandomValues(new Uint32Array(len));
-      const pw = [...rnd].map((x) => chars[x % chars.length]).join("");
-      return `<code>${esc(pw)}</code><small>Cambia un valor para generar otra</small>`;
+    compute: ({ c, m }) => {
+      const meses = Math.max(0, Math.floor(num(m)));
+      const pct = meses >= 12 ? 15 : 1 + meses;
+      return `Recargo: ${eur(num(c) * pct / 100)} (${pct}%)<small>Si pagas por tu cuenta, sin requerimiento: 1% + 1% por mes completo; desde 12 meses, 15% más intereses de demora.</small>`;
     },
   },
   {
-    id: "edad", name: "Calculadora de edad", icon: "◷", cat: "Calculadoras", demand: 56,
-    fields: [{ id: "d", label: "Fecha de nacimiento", type: "date", value: "2000-01-01" }],
+    id: "fianza", name: "Carta para reclamar la fianza", icon: "✉", cat: "Alquiler", demand: 66,
+    fields: [
+      { id: "n", label: "Tu nombre", type: "text", value: "Nombre Apellido" },
+      { id: "v", label: "Dirección de la vivienda", type: "text", value: "Calle Ejemplo 1, 2ºA, Madrid" },
+      { id: "d", label: "Fecha en que entregaste las llaves", type: "date", value: new Date().toISOString().slice(0, 10) },
+      { id: "f", label: "Importe de la fianza (€)", value: 800 },
+    ],
+    compute: ({ n, v, d, f }) => {
+      const llaves = parseDate(d);
+      if (!llaves) return "Elige la fecha de entrega de llaves";
+      const limite = addMonths(llaves, 1);
+      const fl = (x) => x.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+      return `<span class="letter">Estimado/a arrendador/a:
+
+Le escribo como inquilino/a de la vivienda situada en ${esc(v)}. El ${fl(llaves)} le entregué las llaves al finalizar el contrato de arrendamiento.
+
+Conforme al artículo 36.4 de la Ley de Arrendamientos Urbanos, la fianza debe devolverse en el plazo de un mes desde la entrega de las llaves, es decir, antes del ${fl(limite)}. Pasado ese plazo, la cantidad pendiente devenga el interés legal.
+
+Por ello le solicito la devolución de la fianza de ${eur(num(f))}, o, en su caso, una relación detallada y justificada de los importes que pretenda descontar.
+
+Atentamente,
+${esc(n)}</span><small>Plazo de devolución: ${daysLeft(limite)}. Envíala por burofax o un medio que deje constancia.</small>`;
+    },
+  },
+  {
+    id: "herencia", name: "Plazos de una herencia", icon: "❖", cat: "Herencias", demand: 58,
+    fields: [{ id: "d", label: "Fecha de fallecimiento", type: "date", value: new Date().toISOString().slice(0, 10) }],
     compute: ({ d }) => {
-      const b = new Date(d), now = new Date();
-      if (isNaN(b)) return "Elige una fecha";
-      let y = now.getFullYear() - b.getFullYear();
-      if (now < new Date(now.getFullYear(), b.getMonth(), b.getDate())) y--;
-      return `${y} años<small>${fmt(Math.floor((now - b) / 864e5), 0)} días vividos</small>`;
-    },
-  },
-  {
-    id: "iva", name: "Calculadora de IVA", icon: "€", cat: "Finanzas", demand: 52,
-    fields: [
-      { id: "v", label: "Importe (€)", value: 100 },
-      { id: "t", label: "Tipo", type: "select", value: "21", options: [["21", "General 21%"], ["10", "Reducido 10%"], ["4", "Superreducido 4%"]] },
-      { id: "m", label: "Operación", type: "select", value: "add", options: [["add", "Añadir IVA"], ["sub", "Quitar IVA"]] },
-    ],
-    compute: ({ v, t, m }) => {
-      const x = num(v), k = num(t) / 100;
-      const base = m === "add" ? x : x / (1 + k);
-      return `${eur(m === "add" ? x * (1 + k) : base)}<small>Base ${eur(base)} · IVA ${eur(base * k)}</small>`;
-    },
-  },
-  {
-    id: "propinas", name: "Calculadora de propinas", icon: "☕", cat: "Calculadoras", demand: 44,
-    fields: [
-      { id: "c", label: "Cuenta (€)", value: 60 },
-      { id: "p", label: "Propina (%)", value: 10 },
-      { id: "n", label: "Personas", value: 3 },
-    ],
-    compute: ({ c, p, n }) => {
-      const total = num(c) * (1 + num(p) / 100), per = Math.max(1, Math.round(num(n)));
-      return `${eur(total / per)} por persona<small>Total ${eur(total)}</small>`;
+      const f = parseDate(d);
+      if (!f) return "Elige una fecha";
+      const cert = addBusinessDays(f, 15), six = addMonths(f, 6), year = addMonths(f, 12);
+      const fl = (x) => x.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+      return `<span class="list">
+• Certificado de últimas voluntades: se puede pedir desde el ${fl(cert)}
+• Impuesto de sucesiones: hasta el ${fl(six)} (${daysLeft(six)})
+• Plusvalía municipal: hasta el ${fl(six)}, prorrogable hasta el ${fl(year)} si lo pides a tiempo</span><small>Plazos generales; confirma los de tu comunidad y ayuntamiento.</small>`;
     },
   },
 ];
 
-/* Muy buscadas pero necesitan un servicio externo (no se pueden fabricar solo con la web estática) */
+/* Muy buscadas, pero necesitan un servidor, datos oficiales actualizados o IA */
 const EXTERNAL = [
-  { id: "pdf", name: "Conversor de PDF", icon: "⎙", cat: "Documentos", demand: 100, why: "Requiere procesar archivos en un servidor" },
-  { id: "divisas", name: "Conversor de divisas", icon: "$", cat: "Finanzas", demand: 96, why: "Requiere una API de tipos de cambio" },
-  { id: "qr", name: "Generador de códigos QR", icon: "▦", cat: "Generadores", demand: 82, why: "Requiere una librería de QR" },
-  { id: "imagenes", name: "Compresor de imágenes", icon: "▣", cat: "Archivos", demand: 62, why: "Requiere procesamiento de imágenes" },
+  { id: "cita", name: "Cita previa", icon: "☎", cat: "Administración", demand: 100, why: "Requiere conectar con cada administración" },
+  { id: "renta", name: "Simulador de la renta", icon: "▤", cat: "Hacienda", demand: 96, why: "Requiere las reglas completas del IRPF de cada año" },
+  { id: "cartas", name: "Leer una carta con foto", icon: "⎙", cat: "Notificaciones", demand: 90, why: "Requiere reconocimiento de texto e IA en un servidor" },
+  { id: "ayudas", name: "Buscador de ayudas", icon: "★", cat: "Ayudas", demand: 88, why: "Requiere una base de datos de ayudas actualizada" },
+  { id: "sucesiones", name: "Impuesto de sucesiones", icon: "⚖", cat: "Herencias", demand: 80, why: "Requiere las tablas de cada comunidad autónoma" },
+  { id: "plusvalia", name: "Plusvalía municipal", icon: "▦", cat: "Herencias", demand: 62, why: "Requiere coeficientes y datos del catastro" },
 ];
 
 const ALL = [...TEMPLATES, ...EXTERNAL].sort((a, b) => b.demand - a.demand);
@@ -149,9 +159,9 @@ function loadCatalog() {
   } catch {}
   const today = new Date().toISOString().slice(0, 10);
   return [
-    { uid: 1, tpl: "porcentajes", name: "Calculadora de porcentajes", status: "activo", created: today },
-    { uid: 2, tpl: "iva", name: "Calculadora de IVA", status: "activo", created: today },
-    { uid: 3, tpl: "palabras", name: "Contador de palabras", status: "borrador", created: today },
+    { uid: 1, tpl: "plazos", name: "Calculadora de plazos", status: "activo", created: today },
+    { uid: 2, tpl: "factura", name: "Calculadora de factura", status: "activo", created: today },
+    { uid: 3, tpl: "fianza", name: "Carta para reclamar la fianza", status: "borrador", created: today },
   ];
 }
 let catalog = loadCatalog();
@@ -195,6 +205,7 @@ function renderSummary() {
   const have = offered();
   $("#kpi-activos").textContent = catalog.filter((s) => s.status === "activo").length;
   $("#kpi-borradores").textContent = catalog.filter((s) => s.status === "borrador").length;
+  $("#kpi-cobertura-label").textContent = `Cobertura del top ${ALL.length}`;
   $("#kpi-cobertura").textContent = Math.round((ALL.filter((t) => have.has(t.id)).length / ALL.length) * 100) + "%";
 
   const gaps = ALL.filter((t) => !have.has(t.id));
