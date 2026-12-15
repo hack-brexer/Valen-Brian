@@ -1,7 +1,7 @@
 // Configuración para publicar la web en Cloudflare (Workers con archivos estáticos).
 // Cloudflare lee este archivo al publicar. No hace falta tocarlo.
 {
-  "name": "clarito",
+  "name": "valen-brian",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": ".",
