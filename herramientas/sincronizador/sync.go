@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -118,10 +119,10 @@ func (a *App) repo() (string, error) {
 }
 
 // saveLocal stores the person's edits in the local history (a commit), if there are any.
-func (a *App) saveLocal(dir string) (bool, error) {
+func (a *App) saveLocal(dir string) ([]string, error) {
 	files, err := changedFiles(dir)
 	if err != nil || len(files) == 0 {
-		return false, err
+		return nil, err
 	}
 	name := a.config().Name
 	if name == "" {
@@ -129,43 +130,43 @@ func (a *App) saveLocal(dir string) (bool, error) {
 	}
 	if v, _ := git(dir, "config", "user.name"); v == "" {
 		if _, err := git(dir, "config", "user.name", name); err != nil {
-			return false, err
+			return nil, err
 		}
 	}
 	if v, _ := git(dir, "config", "user.email"); v == "" {
 		email := strings.ToLower(strings.ReplaceAll(name, " ", "")) + "@users.noreply.github.com"
 		if _, err := git(dir, "config", "user.email", email); err != nil {
-			return false, err
+			return nil, err
 		}
 	}
 	if _, err := git(dir, "add", "-A"); err != nil {
-		return false, err
+		return nil, err
 	}
 	msg := fmt.Sprintf("Cambios de %s (%s)", name, time.Now().Format("02/01/2006 15:04"))
 	if _, err := git(dir, "commit", "-m", msg); err != nil {
-		return false, err
+		return nil, err
 	}
-	return true, nil
+	return files, nil
 }
 
 // errConflict means both people changed the same part of the same file.
 var errConflict = errors.New("conflict")
 
 // bringChanges downloads what the friend uploaded and mixes it with our history.
-// It returns who made the new changes (empty if there was nothing new).
-func (a *App) bringChanges(dir, branch string) ([]string, error) {
+// It returns a sentence describing what arrived (empty if there was nothing new).
+func (a *App) bringChanges(dir, branch string) (string, error) {
 	if _, err := git(dir, "fetch", "--prune", "origin"); err != nil {
-		return nil, err
+		return "", err
 	}
 	a.mu.Lock()
 	a.lastFetch = time.Now()
 	a.mu.Unlock()
 	_, behind, exists, err := aheadBehind(dir, branch)
 	if err != nil || !exists || behind == 0 {
-		return nil, err
+		return "", err
 	}
-	authorsOut, _ := git(dir, "log", "--format=%an", "HEAD..origin/"+branch)
-	authors := uniqueLines(authorsOut)
+	incomingOut, _ := git(dir, "log", "--no-merges", "--format=%an\x1f%at", "HEAD..origin/"+branch)
+	incoming := describeIncoming(incomingOut)
 	if _, err := git(dir, "merge", "--no-edit", "origin/"+branch); err != nil {
 		files := unmergedFiles(dir)
 		if mergeInProgress(dir) {
@@ -175,11 +176,61 @@ func (a *App) bringChanges(dir, branch string) ([]string, error) {
 			a.mu.Lock()
 			a.conflictFiles = files
 			a.mu.Unlock()
-			return nil, errConflict
+			return "", errConflict
 		}
-		return nil, err
+		return "", err
 	}
-	return authors, nil
+	return incoming, nil
+}
+
+// describeIncoming builds "2 cambios publicados por Claude (21:18) y Brian (21:10)".
+func describeIncoming(logOut string) string {
+	type who struct {
+		name  string
+		count int
+		last  time.Time
+	}
+	var order []*who
+	byName := map[string]*who{}
+	total := 0
+	for _, l := range strings.Split(logOut, "\n") {
+		p := strings.Split(l, "\x1f")
+		if len(p) != 2 {
+			continue
+		}
+		sec, _ := strconv.ParseInt(strings.TrimSpace(p[1]), 10, 64)
+		t := time.Unix(sec, 0)
+		w := byName[p[0]]
+		if w == nil {
+			w = &who{name: p[0]}
+			byName[p[0]] = w
+			order = append(order, w)
+		}
+		w.count++
+		total++
+		if t.After(w.last) {
+			w.last = t
+		}
+	}
+	if total == 0 {
+		return "Nuevo: hay una versión más reciente publicada."
+	}
+	var names []string
+	for _, w := range order {
+		names = append(names, fmt.Sprintf("%s (%s)", w.name, w.last.Format("15:04")))
+	}
+	what := "1 cambio publicado"
+	if total > 1 {
+		what = fmt.Sprintf("%d cambios publicados", total)
+	}
+	return "Nuevo: " + what + " por " + joinSpanish(names) + ". Ya lo tienes en tu ordenador."
+}
+
+func joinSpanish(items []string) string {
+	if len(items) <= 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " y " + items[len(items)-1]
 }
 
 // sendChanges uploads our saved changes to GitHub, retrying once if the friend
@@ -210,8 +261,9 @@ func (a *App) sendChanges(dir, branch string) (bool, error) {
 	return false, nil
 }
 
-// sync does the whole round: save local edits, bring the friend's, and optionally upload.
-func (a *App) sync(upload bool, quiet bool) error {
+// sync does the whole round: save local edits, bring what others published,
+// and publish ours. quiet hides the "nothing new" message (used by auto mode).
+func (a *App) sync(quiet bool) error {
 	dir, err := a.repo()
 	if err != nil {
 		return err
@@ -227,49 +279,52 @@ func (a *App) sync(upload bool, quiet bool) error {
 	if err != nil {
 		return err
 	}
-	authors, err := a.bringChanges(dir, branch)
+	incoming, err := a.bringChanges(dir, branch)
 	if errors.Is(err, errConflict) {
-		a.setMessage("conflict", "Tu amigo y tú habéis cambiado lo mismo en el mismo archivo. Elige qué versión quieres quedarte.")
+		a.setMessage("conflict", conflictText)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	pushed := false
-	if upload {
-		if pushed, err = a.sendChanges(dir, branch); errors.Is(err, errConflict) {
-			a.setMessage("conflict", "Tu amigo y tú habéis cambiado lo mismo en el mismo archivo. Elige qué versión quieres quedarte.")
-			return nil
-		} else if err != nil {
-			return err
-		}
+	pushed, err := a.sendChanges(dir, branch)
+	if errors.Is(err, errConflict) {
+		a.setMessage("conflict", conflictText)
+		return nil
+	} else if err != nil {
+		return err
 	}
 	a.mu.Lock()
 	a.lastSync = time.Now()
 	a.mu.Unlock()
 
 	var parts []string
-	if len(authors) > 0 {
-		parts = append(parts, "Han llegado cambios de "+strings.Join(authors, " y ")+".")
+	if incoming != "" {
+		parts = append(parts, incoming)
 	}
 	if pushed {
-		parts = append(parts, "Tus cambios ya están subidos.")
-	} else if saved && !upload {
-		parts = append(parts, "Tus cambios están guardados en tu ordenador; pulsa \"Subir cambios\" para enviarlos.")
+		switch {
+		case len(saved) == 1:
+			parts = append(parts, "Has publicado tu cambio en "+saved[0]+".")
+		case len(saved) > 1 && len(saved) <= 4:
+			parts = append(parts, fmt.Sprintf("Has publicado tus cambios en %d archivos: %s.", len(saved), joinSpanish(saved)))
+		case len(saved) > 4:
+			parts = append(parts, fmt.Sprintf("Has publicado tus cambios en %d archivos.", len(saved)))
+		default:
+			parts = append(parts, "Has publicado los cambios que tenías guardados.")
+		}
 	}
 	if len(parts) == 0 {
 		if quiet {
 			return nil
 		}
-		if upload {
-			parts = append(parts, "No había nada nuevo que subir. Todo está al día.")
-		} else {
-			parts = append(parts, "Ya tienes la última versión. No hay cambios nuevos.")
-		}
+		parts = append(parts, "Todo al día: tienes la última versión publicada y no tenías cambios tuyos por publicar.")
 	}
 	a.setMessage("ok", strings.Join(parts, " "))
 	return nil
 }
+
+const conflictText = "Tú y otra persona habéis cambiado la misma parte del mismo archivo. Elige qué versión quieres quedarte."
 
 // resolve settles a conflict by keeping "mine" or "theirs" for the clashing parts.
 // The version that is thrown away is copied to a backup folder first.
@@ -333,11 +388,11 @@ func (a *App) resolve(keepMine bool) error {
 	if _, err := a.sendChanges(dir, branch); err != nil {
 		return err
 	}
-	who := "la versión de tu amigo"
+	who := "la versión publicada por la otra persona"
 	if keepMine {
 		who = "tu versión"
 	}
-	a.setMessage("ok", "Listo: te has quedado con "+who+" y todo está sincronizado. La otra versión está guardada en la carpeta \""+filepath.Base(filepath.Dir(backup))+"\", junto a tu proyecto.")
+	a.setMessage("ok", "Listo: te has quedado con "+who+" y todo está actualizado. La otra versión está guardada en la carpeta \""+filepath.Base(filepath.Dir(backup))+"\", junto a tu proyecto.")
 	return nil
 }
 
@@ -359,9 +414,9 @@ func (a *App) autoLoop() {
 		a.mu.Unlock()
 		switch {
 		case len(files) > 0 && time.Since(newestChange(cfg.RepoPath, files)) >= autoQuietTime:
-			a.run("Sincronizando automáticamente…", func() error { return a.sync(true, true) })
+			a.run("Actualizando automáticamente…", func() error { return a.sync(true) })
 		case len(files) == 0 && sinceFetch >= autoPullEvery:
-			a.run("", func() error { return a.sync(true, true) })
+			a.run("", func() error { return a.sync(true) })
 		}
 	}
 }
@@ -420,19 +475,6 @@ func (a *App) state() State {
 		}
 	}
 	return s
-}
-
-func uniqueLines(s string) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, l := range strings.Split(s, "\n") {
-		l = strings.TrimSpace(l)
-		if l != "" && !seen[l] {
-			seen[l] = true
-			out = append(out, l)
-		}
-	}
-	return out
 }
 
 // spanishAgo translates git's "3 hours ago" into Spanish.
