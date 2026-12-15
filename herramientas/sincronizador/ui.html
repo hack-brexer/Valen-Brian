@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincronizador Valen-Brian</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --text: #1d2330; --muted: #6b7280;
+    --blue: #2563eb; --green: #16a34a; --purple: #7c3aed; --red: #dc2626; --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .banner { border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; font-size: 17px; line-height: 1.4;
+            background: #e8eefc; border-left: 6px solid var(--blue); }
+  .banner.ok { background: #e7f6ec; border-color: var(--green); }
+  .banner.error { background: #fdecec; border-color: var(--red); }
+  .banner.conflict { background: #fff4e0; border-color: var(--amber); }
+  .banner .busy { display: flex; align-items: center; gap: 10px; }
+  .spinner { width: 20px; height: 20px; border: 3px solid #c7d2fe; border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  .big { border: 0; border-radius: 18px; padding: 22px 12px; color: #fff; font-size: 20px; font-weight: 600; cursor: pointer;
+         display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: inherit; transition: transform .08s, filter .15s; }
+  .big:hover { filter: brightness(1.08); }
+  .big:active { transform: scale(0.97); }
+  .big:disabled { filter: grayscale(0.6) opacity(0.6); cursor: wait; }
+  .big .icon { font-size: 34px; line-height: 1; }
+  .big small { font-weight: 400; font-size: 13px; opacity: 0.9; }
+  .update { background: var(--blue); } .upload { background: var(--green); } .web { background: var(--purple); }
+  .card { background: var(--card); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size: 17px; margin: 0 0 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .row + .row { margin-top: 12px; }
+  .hint { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .switch { position: relative; width: 58px; height: 32px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 32px; cursor: pointer; transition: .2s; }
+  .slider:before { content: ""; position: absolute; width: 24px; height: 24px; left: 4px; top: 4px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider:before { transform: translateX(26px); }
+  .small-btn { border: 1px solid #d1d5db; background: #fff; border-radius: 10px; padding: 8px 14px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .small-btn:hover { background: #f3f4f6; }
+  .conflict-box { display: none; }
+  .conflict-box.show { display: block; }
+  .conflict-box ul { margin: 8px 0 14px; }
+  .choice { display: flex; gap: 12px; flex-wrap: wrap; }
+  .choice button { flex: 1; min-width: 200px; border: 0; border-radius: 14px; padding: 16px; font-size: 16px; font-weight: 600; color: #fff; cursor: pointer; font-family: inherit; }
+  .mine { background: var(--blue); } .theirs { background: var(--purple); }
+  ul.list { list-style: none; padding: 0; margin: 0; }
+  ul.list li { padding: 8px 0; border-bottom: 1px solid #f0f1f3; font-size: 15px; }
+  ul.list li:last-child { border-bottom: 0; }
+  .who { font-weight: 600; } .when { color: var(--muted); font-size: 13px; }
+  .path { font-family: Consolas, monospace; font-size: 13px; background: #f3f4f6; padding: 6px 8px; border-radius: 8px; word-break: break-all; }
+  input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 10px; width: 100%; }
+  .pending { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 20px; padding: 2px 10px; font-size: 13px; margin-left: 6px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .quit { border: 0; background: none; color: var(--red); cursor: pointer; font-size: 14px; font-family: inherit; }
+  .offline { display: none; position: fixed; inset: 0; background: rgba(244,245,247,.95); align-items: center; justify-content: center; text-align: center; font-size: 18px; padding: 20px; }
+  .offline.show { display: flex; }
+  @media (max-width: 620px) { .buttons { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sincronizador Valen-Brian</h1>
+  <p class="sub">Comparte la web con tu amigo sin complicaciones.</p>
+
+  <div id="banner" class="banner">Cargando…</div>
+
+  <div id="conflict" class="card conflict-box">
+    <h2>⚠️ Habéis cambiado lo mismo a la vez</h2>
+    <div>Estos archivos los habéis tocado los dos en el mismo sitio:</div>
+    <ul id="conflictFiles"></ul>
+    <div class="hint" style="margin-bottom:14px">Lo que no choca se junta solo. Solo tienes que decidir qué versión gana en la parte que choca. La otra se guarda en una carpeta de copias, por si acaso.</div>
+    <div class="choice">
+      <button class="mine" onclick="post('/api/resolve?keep=mine')">Quedarme con MI versión</button>
+      <button class="theirs" onclick="post('/api/resolve?keep=theirs')">Quedarme con la de MI AMIGO</button>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="big update" id="bUpdate" onclick="post('/api/update')"><span class="icon">⬇️</span>Actualizar<small>Traer los cambios de mi amigo</small></button>
+    <button class="big upload" id="bUpload" onclick="post('/api/upload')"><span class="icon">⬆️</span>Subir cambios<small id="pendingText">Enviar lo que he cambiado</small></button>
+    <button class="big web" id="bWeb" onclick="post('/api/open-web')"><span class="icon">🌐</span>Abrir web<small>Ver la página en el navegador</small></button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div><strong>Sincronización automática</strong></div>
+        <div class="hint">Trae los cambios de tu amigo cada 30 segundos y sube los tuyos solos poco después de guardar. Tu amigo también debe tenerla activada.</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="auto" onchange="post('/api/auto?on=' + (this.checked ? 1 : 0))"><span class="slider"></span></label>
+    </div>
+    <div class="row" id="autostartRow">
+      <div>
+        <div><strong>Abrir al encender el ordenador</strong></div>
+        <div class="hint">El programa se queda funcionando en segundo plano para que todo se sincronice aunque no lo abras.</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="autostart" onchange="post('/api/autostart?on=' + (this.checked ? 1 : 0))"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Últimos cambios del proyecto</h2>
+    <ul class="list" id="commits"><li class="hint">Todavía no hay nada que mostrar.</li></ul>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Ajustes</summary>
+      <div style="margin-top:14px">
+        <div><strong>Carpeta del proyecto</strong></div>
+        <div class="path" id="repoPath" style="margin:6px 0 8px">—</div>
+        <div class="row" style="justify-content:flex-start">
+          <button class="small-btn" onclick="post('/api/pick-folder')">Cambiar carpeta</button>
+          <button class="small-btn" onclick="post('/api/open-folder')">Abrir carpeta</button>
+        </div>
+        <div class="hint">¿No se abre la ventana para elegir? Pega aquí la ruta de la carpeta:</div>
+        <div class="row"><input type="text" id="pathInput" placeholder="C:\Users\...\Documents\GitHub\Valen-Brian"><button class="small-btn" onclick="setFolder()">Guardar</button></div>
+        <div style="margin-top:16px"><strong>Tu nombre</strong> <span class="hint">(aparece en los cambios que subes)</span></div>
+        <div class="row"><input type="text" id="nameInput"><button class="small-btn" onclick="setName()">Guardar</button></div>
+        <div style="margin-top:16px"><strong>Historial de esta sesión</strong></div>
+        <ul class="list" id="activity"></ul>
+      </div>
+    </details>
+  </div>
+
+  <footer>
+    <span id="footerInfo"></span>
+    <button class="quit" onclick="quit()">Cerrar programa</button>
+  </footer>
+</main>
+<div class="offline" id="offline">El programa está cerrado.<br>Ábrelo otra vez con doble clic en el archivo Sincronizador.</div>
+
+<script>
+let editingName = false;
+document.getElementById('nameInput').addEventListener('focus', () => editingName = true);
+document.getElementById('nameInput').addEventListener('blur', () => setTimeout(() => editingName = false, 500));
+
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'X-Sincronizador': '1', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : null });
+    const j = await r.json();
+    if (j.error) showBanner('error', j.error);
+  } catch (e) { /* the state poll shows offline */ }
+  refresh();
+}
+function setFolder() { post('/api/set-folder', { Path: document.getElementById('pathInput').value }); }
+function setName() { editingName = false; post('/api/set-name', { Name: document.getElementById('nameInput').value }); }
+function quit() { post('/api/quit'); setTimeout(() => document.getElementById('offline').classList.add('show'), 600); }
+
+let localBanner = null;
+function showBanner(kind, text) { localBanner = { kind, text, until: Date.now() + 6000 }; }
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function refresh() {
+  let s;
+  try {
+    s = await (await fetch('/api/state', { cache: 'no-store' })).json();
+    document.getElementById('offline').classList.remove('show');
+  } catch (e) { document.getElementById('offline').classList.add('show'); return; }
+
+  const banner = document.getElementById('banner');
+  if (s.busy) {
+    banner.className = 'banner';
+    banner.innerHTML = '<div class="busy"><div class="spinner"></div>' + esc(s.busy) + '</div>';
+  } else if (localBanner && Date.now() < localBanner.until) {
+    banner.className = 'banner ' + localBanner.kind;
+    banner.textContent = localBanner.text;
+  } else {
+    banner.className = 'banner ' + (s.messageKind || '');
+    banner.textContent = s.message || 'Listo.';
+  }
+
+  const blocked = !!s.busy || !s.repoOk;
+  document.getElementById('bUpdate').disabled = blocked;
+  document.getElementById('bUpload').disabled = blocked;
+  document.getElementById('bWeb').disabled = !s.repoOk;
+  document.getElementById('pendingText').innerHTML = s.pending > 0
+    ? 'Tienes cambios sin subir <span class="pending">' + s.pending + '</span>'
+    : 'Enviar lo que he cambiado';
+
+  const conflict = document.getElementById('conflict');
+  conflict.classList.toggle('show', !!(s.conflictFiles && s.conflictFiles.length));
+  document.getElementById('conflictFiles').innerHTML = (s.conflictFiles || []).map(f => '<li><strong>' + esc(f) + '</strong></li>').join('');
+
+  document.getElementById('auto').checked = s.autoSync;
+  document.getElementById('autostart').checked = s.startWithPc;
+  document.getElementById('autostartRow').style.display = s.canAutostart ? '' : 'none';
+  document.getElementById('repoPath').textContent = s.repoPath || 'Sin elegir';
+  if (!editingName) document.getElementById('nameInput').value = s.name || '';
+
+  document.getElementById('commits').innerHTML = (s.commits && s.commits.length)
+    ? s.commits.map(c => '<li><span class="who">' + esc(c.author) + '</span> · ' + esc(c.message) + '<div class="when">' + esc(c.when) + '</div></li>').join('')
+    : '<li class="hint">Todavía no hay nada que mostrar.</li>';
+  document.getElementById('activity').innerHTML = (s.activity || []).map(a => '<li><span class="when">' + esc(a.time) + '</span> ' + esc(a.text) + '</li>').join('') || '<li class="hint">Nada todavía.</li>';
+
+  let info = [];
+  if (s.branch && s.branch !== 'main') info.push('Rama: ' + s.branch);
+  if (s.lastSync) info.push('Última sincronización: ' + s.lastSync);
+  if (s.autoSync) info.push('Automático activado');
+  document.getElementById('footerInfo').textContent = info.join(' · ');
+}
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>
