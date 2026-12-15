@@ -1,0 +1,8 @@
+# Archivos que NO se publican en la web
+.git
+.github
+herramientas
+admin
+README.md
+wrangler.jsonc
+.assetsignore
