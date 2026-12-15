@@ -9,11 +9,11 @@ Un programa con botones grandes para compartir la web sin escribir comandos.
 
 ## Cómo conseguirlo
 
-1. Entra en la página de **Releases** del proyecto en GitHub:
-   <https://github.com/hack-brexer/valen-brian/releases>
-2. En la última versión, pulsa **Sincronizador.exe** para descargarlo.
-3. Muévelo a donde quieras, por ejemplo al **Escritorio**.
-   👉 No lo metas dentro de la carpeta del proyecto.
+1. Entra en el proyecto en GitHub y abre la carpeta **herramientas**:
+   <https://github.com/hack-brexer/valen-brian/tree/main/herramientas>
+2. Pulsa **Sincronizador.exe** y luego el botón de **descargar** (la flechita ⬇ arriba a la derecha).
+3. Muévelo al **Escritorio** (o donde quieras).
+   👉 Mejor fuera de la carpeta del proyecto, para tenerlo siempre a mano.
 
 ## Abrirlo la primera vez
 
@@ -62,4 +62,5 @@ Código en Go, sin dependencias. El programa abre un pequeño servidor solo en e
 
 ```sh
 ./build.sh
+cp Sincronizador.exe ../Sincronizador.exe   # la copia que se descarga
 ```
