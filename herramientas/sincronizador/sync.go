@@ -42,6 +42,7 @@ type App struct {
 	activity      []activity
 	lastFetch     time.Time
 	lastSync      time.Time
+	afterSync     func() // checks for a newer version of this program
 }
 
 func newApp(cfg Config) *App {
@@ -105,6 +106,9 @@ func (a *App) run(label string, op func() error) bool {
 		defer a.setBusy("")
 		if err := op(); err != nil {
 			a.setMessage("error", friendlyError(err))
+		}
+		if a.afterSync != nil {
+			a.afterSync()
 		}
 	}()
 	return true
@@ -438,6 +442,7 @@ type State struct {
 	Pending       int          `json:"pending"`
 	LastSync      string       `json:"lastSync"`
 	Activity      []activity   `json:"activity"`
+	Version       int          `json:"version"`
 	Commits       []commitInfo `json:"commits"`
 }
 
@@ -454,6 +459,7 @@ func (a *App) state() State {
 		Activity:      a.activity,
 		GitOK:         gitBin != "",
 		CanAutostart:  autostartSupported,
+		Version:       appVersion,
 	}
 	if !a.lastSync.IsZero() {
 		s.LastSync = a.lastSync.Format("15:04")

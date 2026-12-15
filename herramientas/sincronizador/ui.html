@@ -160,10 +160,13 @@ function showBanner(kind, text) { localBanner = { kind, text, until: Date.now() 
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+let seenVersion = null;
 async function refresh() {
   let s;
   try {
     s = await (await fetch('/api/state', { cache: 'no-store' })).json();
+    if (seenVersion === null) seenVersion = s.version;
+    if (s.version !== seenVersion) { location.reload(); return; }
     document.getElementById('offline').classList.remove('show');
   } catch (e) { document.getElementById('offline').classList.add('show'); return; }
 
@@ -201,7 +204,7 @@ async function refresh() {
     : '<li class="hint">Todavía no hay nada que mostrar.</li>';
   document.getElementById('activity').innerHTML = (s.activity || []).map(a => '<li><span class="when">' + esc(a.time) + '</span> ' + esc(a.text) + '</li>').join('') || '<li class="hint">Nada todavía.</li>';
 
-  let info = [];
+  let info = ['Versión ' + s.version];
   if (s.branch && s.branch !== 'main') info.push('Rama: ' + s.branch);
   if (s.lastSync) info.push('Última actualización: ' + s.lastSync);
   if (s.autoSync) info.push('Automático activado');

@@ -31,13 +31,27 @@ func main() {
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
 	url := "http://" + addr + "/"
 
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
+	if alreadyRunning(addr) {
 		// Already running: just show the window again.
 		if !*background {
 			openInBrowser(url)
 		}
 		return
+	}
+	if relaunchFromInstallDir(os.Args[1:]) {
+		return
+	}
+	cleanOldCopy()
+
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		if !*background {
+			openInBrowser(url)
+		}
+		return
+	}
+	if isInstalledCopy() && autostartEnabled() {
+		setAutostart(true) // make sure Windows starts this copy, not an old one
 	}
 
 	gitBin = findGit()
@@ -63,9 +77,20 @@ func main() {
 			app.run("Comprobando cambios…", func() error { return app.sync(true) })
 		}
 	}
+	srv := &http.Server{Handler: app.routes(*port), ReadHeaderTimeout: 10 * time.Second}
+	app.afterSync = func() {
+		if !isInstalledCopy() {
+			return
+		}
+		if newExe := newerExeInRepo(app.config().RepoPath); newExe != "" {
+			app.setMessage("info", "Instalando la versión nueva del programa…")
+			if err := app.selfUpdate(newExe, srv, *port); err != nil {
+				app.setMessage("error", "No he podido instalar la versión nueva del programa. Ciérralo y vuelve a abrirlo.")
+			}
+		}
+	}
 	go app.autoLoop()
 
-	srv := &http.Server{Handler: app.routes(*port), ReadHeaderTimeout: 10 * time.Second}
 	if !*background {
 		go func() {
 			time.Sleep(300 * time.Millisecond)
@@ -180,6 +205,16 @@ func (a *App) routes(port int) http.Handler {
 	})
 
 	return guard(port, mux)
+}
+
+// alreadyRunning checks whether another copy is already serving the window.
+func alreadyRunning(addr string) bool {
+	c, err := net.DialTimeout("tcp", addr, 300*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
 }
 
 func (a *App) setRepo(dir string) error {
